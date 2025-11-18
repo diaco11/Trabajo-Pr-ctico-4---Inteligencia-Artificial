@@ -1,0 +1,45 @@
+"""
+TRABAJO PRÁCTICO N°4
+ALUMNO: CRISTIAN DAVID DIACO
+MATERIA: INTELIGENCIA ARTIFICIAL
+"""
+
+import cv2
+import numpy as np
+import math
+
+
+def detectar_alineacion_block(imagen_path):
+    # 1. Cargar la imagen del motor en la cinta
+    img = cv2.imread(imagen_path)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    # 2. Preprocesamiento, Limpiar ruido 
+    gray_blur = cv2.GaussianBlur(gray, (5, 5), 0)
+
+    # 3. Detección de bordes
+    edges = cv2.Canny(gray_blur, 50, 150, apertureSize=3)
+
+    # 4. Transformada de Hough para Rectas (Versión Probabilística para eficiencia)
+    lineas = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=100,
+                             minLineLength=100, maxLineGap=10)
+
+    if lineas is not None:
+        # Tomamos la primera línea fuerte detectada como referencia del borde
+        x1, y1, x2, y2 = lineas[0][0]
+
+        # Calcular ángulo de rotación (desviación del eje Z)
+        angulo_rad = math.atan2((y2 - y1), (x2 - x1))
+        angulo_deg = math.degrees(angulo_rad)
+
+        print(f"Borde detectado. Ángulo de corrección para el robot: {angulo_deg:.2f} grados")
+
+        # Visualización
+        cv2.line(img, (x1, y1), (x2, y2), (0, 0, 255), 3)
+        return img
+    else:
+        print("No se detectó el borde del block.")
+        return img
+
+# Ejecución de Algoritmo
+detectar_alineacion_block("imagen.png")
