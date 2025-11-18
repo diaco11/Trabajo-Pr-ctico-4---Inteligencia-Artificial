@@ -1,0 +1,72 @@
+"""
+TRABAJO PRÁCTICO N°4
+ALUMNO: CRISTIAN DAVID DIACO
+MATERIA: INTELIGENCIA ARTIFICIAL
+"""
+
+import cv2
+import numpy as np
+import os
+
+# --- CONFIGURACIÓN DE RUTAS ---
+directorio_actual = os.path.dirname(os.path.abspath(__file__))
+ruta_imagen = os.path.join(directorio_actual, 'imagen.png')
+
+
+def detectar_centro_anillo():
+    # 1. Carga de imagen
+    img = cv2.imread(ruta_imagen)
+
+    if img is None:
+        print(f"Error: No se encuentra la imagen en {ruta_imagen}")
+        return
+
+    # Copia para dibujar el resultado final
+    output = img.copy()
+
+    # 2. Preprocesamiento, conversion a escala de grises
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    # Suavizado para eliminar la textura rugosa del hierro fundido.
+    gray_blurred = cv2.medianBlur(gray, 5)
+
+    # 3. Aplicar Transformada de Hough para Círculos
+    
+    circles = cv2.HoughCircles(gray_blurred,
+                               cv2.HOUGH_GRADIENT,
+                               dp=1,
+                               minDist=50,
+                               param1=100,
+                               param2=30,
+                               minRadius=20,  
+                               maxRadius=100)  
+
+    # 4. Dibujo y analisis de resultados
+    if circles is not None:
+        # Conversion de  coordenadas a enteros 
+        circles = np.uint16(np.around(circles))
+
+        print(f"Se han detectado {len(circles[0, :])} circunferencias candidatas.")
+
+        for i in circles[0, :]:
+            center_x, center_y, radius = i[0], i[1], i[2]
+
+            # Dibujo del perímetro del círculo (Aro C)
+            cv2.circle(output, (center_x, center_y), radius, (0, 255, 255), 3)
+
+            # Dibujo del centro (Punto A) - El dato que necesita el robot
+            cv2.circle(output, (center_x, center_y), 2, (0, 0, 255), 3)
+
+            print(f" >> Centro detectado en X: {center_x}, Y: {center_y} | Radio: {radius}")
+
+        # Mostrar resultado
+        cv2.imshow('Punto A Detectado - Hough Circles', output)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
+    else:
+        print("No se detectaron círculos. Prueba ajustando param2 hacia abajo.")
+
+
+# Ejecución del Algoritmo
+if __name__ == "__main__":
+    detectar_centro_anillo()
